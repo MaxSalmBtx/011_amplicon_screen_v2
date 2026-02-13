@@ -1,0 +1,143 @@
+---
+title: 'Association of SCNA with Gene Expression'
+subtitle: 'Surfacome targets (v.0.1)'
+date: '`r format(Sys.time(), "%d %B, %Y")`'
+author: "Target Sciences <max.salm@bicycletx.com>"
+format: 
+  html:
+    theme: 
+        light: sandstone
+        dark: darkly
+    toc-title: Contents
+    toc: true
+    toc-depth: 2
+    toc-location: right
+    code-fold: true
+    number-sections: true
+    number-depth: 2
+    highlight-style: pygments
+    smooth-scroll: true
+    link-external-icon: true
+    link-external-newwindow: true    
+    citations-hover: true
+    footnotes-hover: true
+    embed-resources: true    
+bibliography: references.bib
+csl: nature.csl
+citeproc: true
+lightbox: auto
+lang: en-GB
+pagetitle: 'surfaceome amplicons'
+description-meta: 'Exploratory Data Analysis'
+author-meta: 'm.salm'
+date-meta: '`r format(Sys.time(), "%d %B, %Y")`'
+---
+
+![Department: Therapeutics (Target Sciences)](./IMG/Bicycle_Workmark_RGB_Reg.jpg){width=50% fig-align="left"}
+
+
+
+```{r child = '01b-frontMatter.Rmd'}
+```
+
+
+# Results
+
+
+
+
+::: {.panel-tabset}
+
+## Adjusted for Purity
+
+To explore the effect of local somatic copy number changes on gene mRNA expression levels, we fit linear mixed effect models to the integer SCNA and gene expression data, accounting for indication as a random effect and tumour purity as a covariate. P-values were estimated using a likelihood ratio test, and adjusted for multiple testing using the Benjamini–Hochberg method. Analysis was restricted to indications in the GDC collection (Data Release v41.0, August 28, 2024) with complete purity data [@Aran2015].	
+
+```{r, fig.height=13/2, fig.width=32/2}
+#| label: fig-scna_lme_plt
+#| fig.showtext: TRUE
+#| fig-cap-location: bottom
+#| fig-cap: "The impact of local copy-number on gene expression. To explore the effect of local somatic copy number changes on gene mRNA expression levels, we fit linear mixed effect models to the integer SCNA and gene expression data, accounting for indication as a random effect and tumour purity as a covariate. P-values were estimated using a likelihood ratio test, and adjusted for multiple testing using the Benjamini–Hochberg method. Color reflects the maximum amplicon proportion across all cohorts tested. Targets already in the Bicycle protfolio are not plotted."
+
+targets::tar_load(scna_lme_plt)
+scna_lme_plt$a_plt
+
+```
+
+## Not Adjusted for Purity
+
+For all available samples, we fit linear mixed effect models to the integer SCNA and gene expression data, accounting for indication as a random effect. P-values were estimated using a likelihood ratio test, and adjusted for multiple testing using the Benjamini–Hochberg method. Analysis was restricted to indications in the GDC collection (Data Release v41.0, August 28, 2024).	
+
+
+```{r, fig.height=13/2, fig.width=32/2}
+#| label: fig-scna_lme_plt2
+#| fig.showtext: TRUE
+#| fig-cap-location: bottom
+#| fig-cap: "The impact of local copy-number on gene expression. To explore the effect of local somatic copy number changes on gene mRNA expression levels, we fit linear mixed effect models to the integer SCNA and gene expression data, accounting for indication as a random effect. P-values were estimated using a likelihood ratio test, and adjusted for multiple testing using the Benjamini–Hochberg method. Color reflects the maximum amplicon proportion across all cohorts tested. Targets already in the Bicycle protfolio are not plotted."
+
+targets::tar_load(scna_lme_plt)
+scna_lme_plt$b_plt
+
+```
+
+## Results table
+
+```{r}
+
+targets::tar_load(scna_rank)
+
+scna_rank |>
+DT::datatable(
+  class = "cell-border stripe",
+  rownames = FALSE,
+  filter = "top",
+  extensions = "Buttons", 
+  options = 
+    list(
+      dom = "Bfrtip", 
+      buttons = c("copy", "csv", "excel", "pdf", "print")
+    ),
+  caption = "Source: NCI GDC (v41.0)",
+)
+```
+
+## Amplicon frequency
+
+In progress
+
+
+## Per indication
+
+In progress
+
+:::
+
+
+# Methods
+
+First, to limit the number of targets for computational tractability, gistic2 thresholded pan-cancer copy-number calls were retrieved for TCGA cohorts from Xena, specifically:
+
+* copy number (gene-level)
+
+This uses the following encoding: -2,-1,0,1,2: 2 copy del, 1 copy del, no change, amplification, high-amplification
+
+Using this encoding, the proportion of samples with amplification/high-amplification in each cohort was assessed. After removing TGCT, UVM, THYM, PCPG, DLBC and LAML cohorts, maximum target amplification frequency was estimated. The target list was ranked by this frequency, and the top 300 targets progressed to the next stage of analysis.
+
+Uniformly processed genomic data for solid tumours was retrieved from the NCI Genomic Data Commons[@Zhang2021] (v41.0, August 28, 2024). Specifically, the following files were retrieved from Xena:
+
+* Copy number (gene-level; ASCAT2)
+* Gene expression RNA-seq (STAR; log2(tpm+1))
+
+To avoid duplication, the TCGA pancan cohort was excluded at this point. Tumour purity data was sourced from Aran et al [@Aran2015].
+
+To evaluate the association between gene expression and somatic copy number alterations (SCNA) at the *target* level, we performed a linear mixed-effects (LME) analysis for each gene. This approach was chosen to account for potential baseline differences in gene expression across different cancer cohorts by modelling the cohort as a random intercept. We conducted two separate analyses. In the first, we modelled gene expression as a function of SCNA and tumour purity (Cellular Purity Estimate; CPE) as fixed effects. In the second analysis, we excluded CPE from the model to assess the relationship between gene expression and SCNA independently of tumour purity. For both analyses, the statistical significance of the SCNA term was determined using a likelihood ratio test comparing the full model to a null model without the SCNA term. To correct for multiple hypothesis testing across all genes, the resulting p-values were adjusted using the Benjamini-Hochberg method to control the False Discovery Rate (FDR).
+
+To evaluate the association between gene expression and somatic copy number alterations at the *indication* level, we applied a Jonckheere-Terpstra test to each target. This a non-parametric statistical test detects whether an ordered trend exists among the medians of three or more independent groups (in this case increasing gene dosage). To correct for multiple hypothesis testing across all genes, the resulting p-values were adjusted using the Benjamini-Hochberg method to control the False Discovery Rate (FDR).  
+
+To support ranking of the association results, data was collected from the SEER database for each indication and used to estimate the mean amplification proportion across indications, weighted by incidence (ASR). A final mean score was estimated from the percentile ranks of the weighted prevalence metric and the *target* level association -log10 adjusted p-value.
+
+
+```{r child = '06-footer.Rmd'}
+```
+
+
+

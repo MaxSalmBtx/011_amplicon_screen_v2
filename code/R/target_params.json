@@ -1,0 +1,7 @@
+{
+	"positive_control_adc" : ["ERBB2", "MET", "EGFR",  "TACSTD2", "CD47", "CD276", "MSLN", "DLL3", "CLDN18", "TPBG"],
+	"positive_control_radio": ["FOLH1", "SSTR2", "FAP"],
+	"portfolio" : ["NECTIN4", "CEACAM5", "MMP14"],
+	"additional_targets": ["KLK2", "CDCP1", "MPZL1"]
+}
+
