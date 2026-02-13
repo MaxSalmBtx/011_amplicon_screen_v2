@@ -14,7 +14,7 @@ To identify recurrent and frequent amplicons that are associated with robust inc
 
 ## Reproducibility
 
-:x: Code repository (GitHub)
+:white_check_mark: Code repository (GitHub)
 
 :x: Software Container (Docker)
 
